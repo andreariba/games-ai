@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/ort.wasm.min.js"></script>
+    <script src="rules.js" charset="UTF-8"></script>
+    <script src="q_player.js" charset="UTF-8"></script>
+    <script src="watch.js" charset="UTF-8"></script>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="watch.css">
+    <title>Tetris played by the AI</title>
+</head>
+
+<body>
+    <h1>tetris, played by the AI</h1>
+    <div class="arrow-left" onclick="javascript:location.href='../index.html'"></div>
+
+    <div class="container">
+        <div class="left-panel">
+            <div class="grid"></div>
+        </div>
+
+        <div class="right-panel">
+            <h3>Lines: <span id="lines">0</span></h3>
+            <h3>Pieces: <span id="pieces">0</span></h3>
+            <p id="status">loading</p>
+
+            <label for="speed">Speed: <span id="speed-name"></span></label>
+            <input type="range" id="speed" min="0" max="6" step="1" value="2">
+
+            <button id="pause-button">pause</button>
+            <button id="new-game-button">new game</button>
+            <a href="index.html">play yourself</a>
+        </div>
+    </div>
+</body>
+
+</html>

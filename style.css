@@ -78,5 +78,6 @@ body {
 .card__body {
     font-size: 3rem;
     transform: translateZ(1.5rem);
+    backface-visibility: hidden;
     cursor: pointer;
 }

@@ -16,15 +16,16 @@ The classic minimax algorithm is for zero-sum games and since the relatively sma
 
 ### AlphaZero-like Neural Network
 
-**Bug in the run of the model in tensorflow.js does not allow to play it**
+The network is trained with PyTorch, only by playing against itself, see the [main README](../README.md). It never loses: one of the tests checks it against every possible sequence of moves.
 
-This implementation is a first test of the AlphaZero network structure and training, to be able to extend it to more complicated games.
-The details on the implementation can be found in the subfolder tf_models/ and the three jupyter notebook: 
+### First version in TensorFlow
+
+The first version is still in the subfolder tf_models/, with three jupyter notebooks:
 * library_tests.ipynb: examples and tests of the module contained in the subfolder tf_models/libs/.
 * TicTacToe-AlphaZero.ipynb: includes the training of the Neural Network.
 * Results.ipynb: compares the results of the AlphaZero-like NN with random players and against itself (see also below).
 
-The current results from the neural network trained on only 1000 games are almost perfect, see figure below. The training itself takes ~1-2 minutes, and the most computationally expensive part is to generate the training dataset, because of the MCTS algorithm.
+The results of that network, trained on only 1000 games, were almost perfect, see figure below.
 
 <p align="center">
 <img alt="missing image" src="img/AlphaZero_results.svg">
