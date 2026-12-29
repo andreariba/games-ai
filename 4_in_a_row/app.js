@@ -5,33 +5,11 @@ document.addEventListener('DOMContentLoaded', () => {
     let arraySize = 42
     let width = 7
 
-    var tf_alpha_zero_model
-    var index_ps
-    var index_v
+    const alphaZero = new AlphaZeroPlayer('model/alphazero.onnx')
 
-    async function loadTFModels() {
-
-        let test_input = tf.tensor2d([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, -1.0, 1.0, 0.0, 1.0, -1.0], [1, 42], 'float32')
-
-        let model_location
-
-        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-            model_location = "http://localhost:9080/4_in_a_row/tf_models/models_js/alpha_zero_model/model.json"
-        } else {
-            model_location = "https://andreariba.github.io/games-ai/4_in_a_row/tf_models/models_js/alpha_zero_model/model.json"
-        }
-
-        tf_alpha_zero_model = await tf.loadGraphModel(model_location)
-        let test_output = await tf_alpha_zero_model.predict(test_input)
-        // console.log(test_output[0].shape, test_output[1].shape)
-        test_output[0].shape[1] === width ? index_ps = 0 : index_ps = 1
-        test_output[1].shape[1] === 1 ? index_v = 1 : index_v = 0
-        console.log("[Test AlphaZero model ps]:", test_output[index_ps].arraySync())
-        console.log("[Test AlphaZero model v]:", test_output[index_v].arraySync())
-
-    }
-
-    loadTFModels()
+    // ignore the clicks and the answers of the AI that belong to an old game
+    let gameNumber = 0
+    let isAIThinking = false
 
     let winningCombinations = [
         [0, 1, 2, 3],
@@ -49,7 +27,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let squares
     let currentPlayer
 
-    function reset() {
+    async function reset() {
+
+        gameNumber++
+        isAIThinking = false
 
         // create the divs inside the grid class
         grid.innerHTML = ''
@@ -63,16 +44,9 @@ document.addEventListener('DOMContentLoaded', () => {
         squares = Array.from(grid.getElementsByTagName('div'))
         winnerSpan.innerHTML = '-'
 
-        if (doesAIStartButton.checked) {
-
-            AI_play(currentPlayer)
-
-            currentPlayer = currentPlayer === 1 ? 2 : 1
-
-        }
-
         squares.forEach(square => {
-            square.onclick = function () {
+            square.onclick = async function () {
+                if (isAIThinking) return
                 column = this.id % width
                 console.log("Human plays column ", column)
 
@@ -99,15 +73,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         currentPlayer === 1 ? currentPlayer = 2 : currentPlayer = 1
 
-                        AI_play(currentPlayer)
-
-                        currentPlayer === 1 ? currentPlayer = 2 : currentPlayer = 1
+                        await AI_play(currentPlayer)
 
                         break
                     }
                 }
             }
         })
+
+        if (doesAIStartButton.checked) await AI_play(currentPlayer)
     }
 
     // initialize automatically the game at loading
@@ -163,13 +137,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
     // AI player
-    function AI_play(player) {
+    async function AI_play(player) {
 
         let game = convertDivToGame()
+        if (isDraw(game)) return
 
         let index
         if (minimaxButton.checked) index = decision(game, player)
-        else if (AlphaZeroButton.checked) index = TF_decision(game, player)
+        else if (AlphaZeroButton.checked) index = await alphaZeroDecision(game, player)
+
+        // the game was reset while the AI was thinking
+        if (index === null) return
 
         console.log("AI plays column ", index % width)
 
@@ -179,14 +157,24 @@ document.addEventListener('DOMContentLoaded', () => {
         console.log("[Game]", game)
 
         if (checkWinner(game, player)) {
-            currentPlayer === 1 ? winnerSpan.innerHTML = 'Red wins' : winnerSpan.innerHTML = 'Yellow wins'
+            player === 1 ? winnerSpan.innerHTML = 'Red wins' : winnerSpan.innerHTML = 'Yellow wins'
             console.log("disable onclick")
             squares.forEach(square => {
                 square.onclick = () => { return false }
             })
+        } else {
+            isDraw(game)
         }
+
+        currentPlayer = player === 1 ? 2 : 1
     }
 
+    // the board is full: show it, and tell that nobody can play anymore
+    function isDraw(game) {
+        const isFull = game.every(el => el !== 0)
+        if (isFull) winnerSpan.innerHTML = 'Draw'
+        return isFull
+    }
 
     function decision(game, player) {
 
@@ -217,52 +205,39 @@ document.addEventListener('DOMContentLoaded', () => {
         return randomElement
     }
 
-    function TF_decision(game, player) {
-
-        let model_prediction
-        let move = -1
-
-        let player_pov_game = game.map((el) => {
-            el === 2 ? el = -1 : el = el
-            player === 2 ? el = el * -1 : el = el
-            return el
-        })
-        console.log("[Player POV]:", player_pov_game)
-
-        model_prediction = tf_alpha_zero_model.predict(tf.tensor2d(player_pov_game, [1, arraySize], 'float32'))
-        console.log(model_prediction)
-        ps = model_prediction[index_ps].arraySync()[0]
-        v = model_prediction[index_v].arraySync()[0]
-        console.log("[TF model]", ps, v)
-
-        let column = ps.indexOf(Math.max(...ps))
-
-
-        for (let cell = 42 - width + column; cell >= 0; cell -= width) {
-            if (game[cell] === 0) {
-                move = cell
-                break
-            }
-        }
-
-        return move
+    // the lowest empty cell of the column
+    function landingCell(game, column) {
+        let cell = arraySize - width + column
+        while (game[cell] !== 0) cell -= width
+        return cell
     }
 
+    // return null if the game was reset in the meantime
+    async function alphaZeroDecision(game, player) {
 
+        const columns = [...Array(width).keys()]
+        const legalColumns = columns.filter(column => game[column] === 0)
+
+        const thisGame = gameNumber
+        isAIThinking = true
+        const column = await alphaZero.chooseAction(game, player, legalColumns)
+        if (thisGame !== gameNumber) return null
+        isAIThinking = false
+
+        return landingCell(game, column)
+    }
 
     function compute_minimax(game, maximizingPlayer, depth = 4) {
 
         let player = (game.filter(x => x == 1).length === game.filter(x => x == 2).length) ? 1 : 2
         let opponent = maximizingPlayer === 1 ? 2 : 1
 
-        if (depth === 0) return 0
-
         if (checkWinner(game, maximizingPlayer)) {
             return Infinity
         } else if (checkWinner(game, opponent)) {
             return -Infinity
         } else {
-            if (game.some(el => el === 0)) {
+            if (depth > 0 && game.some(el => el === 0)) {
                 if (maximizingPlayer === player) {
                     // maximize
                     let max = -Infinity
@@ -296,7 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 }
 
             } else {
-                return 1
+                return 0
             }
         }
     }
