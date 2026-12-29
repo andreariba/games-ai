@@ -7,6 +7,7 @@ import threading
 from collections.abc import Iterator
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from itertools import pairwise
 from pathlib import Path
 
 import numpy as np
@@ -47,6 +48,29 @@ async ({boards, pieces}) => {
     }
     return answers
 }
+"""
+
+
+LIST_ALL_MOVEMENTS = """
+() => ROTATIONS.flatMap((rotations, piece) => {
+    const width = 1 + Math.max(...rotations[0].map(cell => cell[1]))
+    return listPlacements(emptyBoard(), piece).map(placement => {
+        const movements = listMovements(piece, placement)
+        return {
+            start: Math.floor((COLUMNS - width) / 2),
+            target: {
+                rotation: placement.rotation,
+                row: placement.landingRow,
+                column: placement.column,
+            },
+            positions: movements.map(({cells, row, column}) => (
+                {rotation: rotations.indexOf(cells), row, column}
+            )),
+            isInside: movements.every(({cells, row, column}) =>
+                fits(emptyBoard(), cells, row, column)),
+        }
+    })
+})
 """
 
 
@@ -200,6 +224,19 @@ def test_slider_changes_the_speed_of_tetris(page: Page, site: str) -> None:
 
     slow, fast, no_delay = count_pieces(0), count_pieces(4), count_pieces(6)
     assert slow < fast < no_delay
+
+
+def test_tetris_pieces_move_one_step_at_a_time(page: Page, site: str) -> None:
+    page.goto(f"{site}/tetris/watch.html")
+    routes = page.evaluate(LIST_ALL_MOVEMENTS)
+    assert len(routes) == 34 + 17 + 34 + 9 + 17
+    for route in routes:
+        positions = route["positions"]
+        assert positions[0] == {"rotation": 0, "row": 0, "column": route["start"]}
+        assert positions[-1] == route["target"]
+        for before, after in pairwise(positions):
+            assert sum(abs(after[key] - before[key]) for key in before) == 1
+        assert route["isInside"]
 
 
 def test_tetris_page_agrees_with_python(page: Page, site: str) -> None:
