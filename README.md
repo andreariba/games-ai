@@ -12,8 +12,10 @@ This repository is a collection of AI algorithm to play games, you can play agai
 | :---------: | :----------------------------: | :---------------------: | :----------------: | :----------------: |
 | Tic-Tac-Toe | :heavy_check_mark: full depth  | in progress             | :heavy_check_mark: | not planned      |
 | 4-in-a-row  | :heavy_check_mark: depth=4     | in progress             | :heavy_check_mark: | not planned     |
-| Tetris      | not planned                    | in progress             | in progress        | :heavy_check_mark: only in Python |
+| Tetris      | not planned                    | in progress             | in progress        | :heavy_check_mark: |
 | Axelrod     | not planned                    | not planned             | not planned        | :heavy_check_mark: only in Python |
+
+On the Tetris page the AI plays alone, and you can change its speed. You can also play yourself.
 
 The pages also include a sudoku solver, and there are first experiments with chess and with the Axelrod tournament (the repeated prisoner's dilemma).
 
@@ -35,15 +37,25 @@ The AlphaZero-like AIs of Tic-Tac-Toe and 4-in-a-row are written in Python, with
 uv sync
 uv run games-ai train tic-tac-toe     # about 30 seconds on an Apple M5
 uv run games-ai train 4-in-a-row      # about 40 minutes on an Apple M5
+uv run games-ai train tetris          # about 30 seconds on an Apple M5
 uv run games-ai evaluate 4-in-a-row   # play against random moves and minimax
 ```
 
-`train` replaces the model used by the web page, `<game>/model/alphazero.onnx`. Use `--model <file>` to write it somewhere else.
+`train` replaces the model used by the web page, `<game>/model/alphazero.onnx` (`tetris/model/q_network.onnx` for Tetris). Use `--model <file>` to write it somewhere else.
 
-The AI starts without knowing anything but the rules, and repeats two steps:
+Tetris uses Q-learning, explained in [its notebook](notebooks/q_learning_tetris.ipynb). For the other two games, the AI starts without knowing anything but the rules, and repeats two steps:
 
 1. **Self-play**: it plays hundreds of games against itself at the same time. Before each move, a Monte Carlo Tree Search guided by the network explores what could happen next.
 2. **Training**: the network learns to predict the moves preferred by the search, and who won.
+
+## Run the tests
+
+```bash
+uv run playwright install chromium   # only the first time
+uv run pytest
+```
+
+They also open every web page in a browser and play, so they need an internet connection.
 
 ## Learn how it works
 

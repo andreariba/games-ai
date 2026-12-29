@@ -1,0 +1,40 @@
+/* added to style.css, for the page where the AI plays */
+.grid {
+    height: 400px;
+}
+
+.right-panel {
+    width: 200px;
+    gap: 10px;
+}
+
+.right-panel h3,
+.right-panel p {
+    margin: 0;
+}
+
+.right-panel button {
+    width: 100px;
+    background-color: white;
+    color: #4CAF50;
+    font-size: 14px;
+    border-radius: 4px;
+    border: 2px solid #4CAF50;
+    cursor: pointer;
+}
+
+.right-panel button:hover {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.arrow-left {
+    position: absolute;
+    top: 5%;
+    left: 3%;
+    border: solid black;
+    border-width: 0 10px 10px 0;
+    padding: 20px;
+    transform: rotate(135deg);
+    cursor: pointer;
+}

@@ -49,5 +49,6 @@ dev = [
     "ipykernel>=7.4.0",
     "mypy>=2.5.0",
     "pytest>=9.2.0",
+    "pytest-playwright>=0.10.0",
     "ruff>=0.17.8",
 ]

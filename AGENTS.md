@@ -7,7 +7,8 @@ See [README.md](README.md) for what the project does and how to run it.
 - `index.html`, `style.css`: home page. The site is static, with no build step, and is published with GitHub Pages.
 - `tic-tac-toe/`, `4_in_a_row/`, `tetris/`, `sudoku/`: one web page per game.
 - `shared/alphazero.js`: runs the ONNX models in the browser.
-- `<game>/model/alphazero.onnx`: model used by the page, written by `games-ai train`.
+- `tetris/index.html` is for humans, `tetris/watch.html` is where the AI plays: `rules.js` (rules), `q_player.js` (choice of the AI), `watch.js` (page).
+- `<game>/model/alphazero.onnx`, `tetris/model/q_network.onnx`: model used by the page, written by `games-ai train`.
 - `src/games_ai/`: Python package that trains the models.
   - `rules.py`: rules of the grid games, and the `GAMES` dictionary.
   - `search.py`: Monte Carlo Tree Search on many games at the same time.
@@ -25,13 +26,14 @@ See [README.md](README.md) for what the project does and how to run it.
 
 ```bash
 uv sync
+uv run playwright install chromium   # only the first time
 uv run pytest
 uv run ruff check --fix .
 uv run ruff format .
 uv run mypy .
 ```
 
-There are no JavaScript tests: after changing a page, play it in a browser.
+`tests/test_pages.py` opens all the pages in a browser and plays. It needs an internet connection. Add a test there when you add a page.
 
 ## Things to know
 
@@ -40,4 +42,5 @@ There are no JavaScript tests: after changing a page, play it in a browser.
 - The web pages use 1 and 2 for the players. `shared/alphazero.js` converts the board.
 - Functions with `@compiled` can only use what Numba supports, and call other compiled functions.
 - The time goes into the network, not into the search. Always evaluate the boards in big batches.
-- The names of the ONNX inputs and outputs (`boards`, `policy`, `values`) are used by `shared/alphazero.js`.
+- `tetris/rules.js` and `tetris/q_player.js` repeat the rules, the payoff and the discount of the Python code. If you change one, change the other: a test compares them.
+- The names of the ONNX inputs and outputs (`boards`, `policy`, `values`) are used by `shared/alphazero.js`, and `descriptions` and `values` by `tetris/q_player.js`.
