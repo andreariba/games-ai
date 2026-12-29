@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const colors = ['orange', 'red', 'purple', 'green', 'blue']
 
-    // milliseconds between two movements, for each position of the slider. With 0 the pieces do not fall: they land.
+    // milliseconds between two movements, for each position of the slider. With 0 the pieces do not move: they land.
     const delays = [500, 250, 120, 60, 30, 15, 0]
     const speedNames = ['very slow', 'slow', 'normal', 'fast', 'faster', 'very fast', 'no delay']
     const pausedDelay = 100
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
     let game = newGame()
 
     function newGame() {
-        return { board: emptyBoard(), piece: randomPiece(), placement: null, row: 0, lines: 0, pieces: 0, isOver: false }
+        return { board: emptyBoard(), piece: randomPiece(), placement: null, movements: [], lines: 0, pieces: 0, isOver: false }
     }
 
     function randomPiece() {
@@ -35,15 +35,15 @@ document.addEventListener('DOMContentLoaded', () => {
         return delays[speedSlider.value]
     }
 
-    // Choose where the piece goes, move it down by one row, or leave it where it landed.
+    // Choose where the piece goes, do the next movement, or leave it where it landed.
     // It only changes the game that it receives, so an answer for an old game does no harm.
     async function step(game) {
         if (game.placement === null) {
             game.placement = await player.choosePlacement(game.board, game.piece)
-            game.row = 0
             game.isOver = game.placement === null
-        } else if (delay() > 0 && game.row < game.placement.landingRow) {
-            game.row++
+            if (!game.isOver) game.movements = listMovements(game.piece, game.placement)
+        } else if (delay() > 0 && game.movements.length > 1) {
+            game.movements.shift()
         } else {
             game.board = game.placement.nextBoard
             game.lines += game.placement.lines
@@ -56,8 +56,9 @@ document.addEventListener('DOMContentLoaded', () => {
     function draw() {
         const cells = game.board.flat()
         if (game.placement !== null) {
-            game.placement.cells.forEach(([r, c]) => {
-                cells[(game.row + r) * COLUMNS + game.placement.column + c] = game.piece + 1
+            const position = game.movements[0]
+            position.cells.forEach(([r, c]) => {
+                cells[(position.row + r) * COLUMNS + position.column + c] = game.piece + 1
             })
         }
         cells.forEach((cell, i) => squares[i].style.backgroundColor = cell === 0 ? '' : colors[cell - 1])

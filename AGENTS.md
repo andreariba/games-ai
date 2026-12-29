@@ -7,7 +7,7 @@ See [README.md](README.md) for what the project does and how to run it.
 - `index.html`, `style.css`: home page. The site is static, with no build step, and is published with GitHub Pages.
 - `tic-tac-toe/`, `4_in_a_row/`, `tetris/`, `sudoku/`: one web page per game.
 - `shared/alphazero.js`: runs the ONNX models in the browser.
-- `tetris/index.html` is for humans, `tetris/watch.html` is where the AI plays: `rules.js` (rules), `q_player.js` (choice of the AI), `watch.js` (page).
+- `tetris/index.html` is for humans, `tetris/watch.html` is where the AI plays: `rules.js` (rules), `q_player.js` (choice of the AI), `movements.js` (animation only), `watch.js` (page).
 - `<game>/model/alphazero.onnx`, `tetris/model/q_network.onnx`: model used by the page, written by `games-ai train`.
 - `src/games_ai/`: Python package that trains the models.
   - `rules.py`: rules of the grid games, and the `GAMES` dictionary.
