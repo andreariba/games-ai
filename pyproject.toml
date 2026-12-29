@@ -1,0 +1,53 @@
+[project]
+name = "games-ai"
+version = "0.1.0"
+description = "AlphaZero-like AIs for simple board games"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "numba>=0.68.1",
+    "numpy>=2.5.5",
+    "onnx>=1.24.0",
+    "onnxruntime>=1.32.0",
+    "onnxscript>=0.7.2",
+    "torch>=2.16.0",
+]
+
+[project.scripts]
+games-ai = "games_ai.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/games_ai"]
+
+[tool.ruff]
+# The original TensorFlow notebooks and scripts are kept as they were.
+extend-exclude = ["*/tf_models", "*/tf_model"]
+
+[tool.ruff.lint]
+extend-select = ["I", "B", "UP", "SIM", "ANN"]
+
+[tool.mypy]
+files = ["src", "tests"]
+exclude = ["tf_models?/"]
+strict = true
+untyped_calls_exclude = ["torch"]
+
+[[tool.mypy.overrides]]
+# It has no type information.
+module = "onnxruntime"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]

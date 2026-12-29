@@ -2,36 +2,11 @@
 
 document.addEventListener('DOMContentLoaded', () => {
 
-    var tf_alpha_zero_model
-    var index_ps
-    var index_v
+    const alphaZero = new AlphaZeroPlayer('model/alphazero.onnx')
 
-    async function loadTFModels() {
-
-        const test_tensor = tf.tensor2d([0.0, -1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1, 9], 'float32')
-        console.log("[Test TFJS tensor]:", test_tensor)
-
-        let model_location
-
-        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
-            model_location = "http://localhost:9080/tic-tac-toe/tf_models/models_js/20240102134815_model/model.json"
-        } else {
-            model_location = "https://andreariba.github.io/games-ai/tic-tac-toe/tf_models/models_js/20240102134815_model/model.json"
-        }
-
-        console.log(model_location)
-
-        tf_alpha_zero_model = await tf.loadGraphModel(model_location)
-        let test_output = await tf_alpha_zero_model.predict(tf.tensor2d([0.0, -1.0, 1.0, -1.0, 0.0, 0.0, 0.0, 0.0, 0.0], [1, 9], 'float32'))
-        // console.log(test_output[0].shape[1] === 1, test_output[1].shape[1] === 9)
-        test_output[0].shape[1] === 9 ? index_ps = 0 : index_ps = 1
-        test_output[1].shape[1] === 1 ? index_v = 1 : index_v = 0
-        console.log("[Test AlphaZero model ps]:", test_output[index_ps].arraySync())
-        console.log("[Test AlphaZero model v]:", test_output[index_v].arraySync())
-
-    }
-
-    loadTFModels()
+    // ignore the clicks and the answers of the AI that belong to an old game
+    let gameNumber = 0
+    let isAIThinking = false
 
     const arraySize = 9
     const winningCombinations = [
@@ -78,7 +53,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let currentPlayer
 
     // function to reset the game
-    function reset() {
+    async function reset() {
+
+        gameNumber++
+        isAIThinking = false
 
         currentPlayer = 1
 
@@ -103,16 +81,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
         showProbabilities()
 
-        if (doesAIStartButton.checked) {
-            AI_play(currentPlayer)
-
-            currentPlayer = currentPlayer === 1 ? 2 : 1
-
-            showProbabilities()
-        }
-
         squares.forEach(square => {
-            square.onclick = function () {
+            square.onclick = async function () {
+
+                if (isAIThinking) return
 
                 if (this.classList.contains('empty')) {
 
@@ -137,17 +109,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
                         currentPlayer = currentPlayer === 1 ? 2 : 1
 
-                        AI_play(currentPlayer)
-
-                        currentPlayer = currentPlayer === 1 ? 2 : 1
-
-                        showProbabilities()
-
+                        await AI_play(currentPlayer)
 
                     }
                 }
             }
         })
+
+        if (doesAIStartButton.checked) await AI_play(currentPlayer)
     }
 
     function showProbabilities() {
@@ -170,13 +139,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
 
-    function AI_play(player) {
+    async function AI_play(player) {
 
         let game = convertDivToGame()
         let index
 
         if (minimaxButton.checked) index = decision(game, player)
-        else if (AlphaZeroButton.checked) index = TF_decision(game, player)
+        else if (AlphaZeroButton.checked) index = await alphaZeroDecision(game, player)
+
+        // the game was reset while the AI was thinking
+        if (index === null) return
 
         console.log("AI plays", index)
 
@@ -197,7 +169,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         checkWinner(game, player)
 
-        decision(game, currentPlayer === 1 ? 2 : 1)
+        currentPlayer = player === 1 ? 2 : 1
+
+        showProbabilities()
     }
 
 
@@ -257,27 +231,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-    function TF_decision(game, player) {
+    // return null if the game was reset in the meantime
+    async function alphaZeroDecision(game, player) {
 
-        let model_prediction
-        let move = -1
+        const emptyCells = [...game.keys()].filter(cell => game[cell] === 0)
 
-        let player_pov_game = game.map((el) => {
-            el === 2 ? el = -1 : el = el
-            player === 2 ? el = el * -1 : el = el
-            return el
-        })
-        console.log("[Player POV]:", player_pov_game)
+        const thisGame = gameNumber
+        isAIThinking = true
+        const cell = await alphaZero.chooseAction(game, player, emptyCells)
+        if (thisGame !== gameNumber) return null
+        isAIThinking = false
 
-        model_prediction = tf_alpha_zero_model.predict(tf.tensor2d(player_pov_game, [1, 9], 'float32'))
-        // console.log( model_prediction)
-        ps = model_prediction[index_ps].arraySync()[0]
-        v = model_prediction[index_v].arraySync()[0]
-        console.log("[TF model]", ps, v)
-
-        move = ps.indexOf(Math.max(...ps))
-
-        return move
+        return cell
     }
 
 
